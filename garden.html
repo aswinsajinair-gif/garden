@@ -225,7 +225,7 @@ function sprite(n,tk){const k=n+tk;let s=IMG[k];if(!s){s=IMG[k]={img:new Image()
 const ZD=150;let FID=0;
 function mkFish(tk,sp,i){const Z=ZN[tk],S=SP[sp],id=++FID;
 const gk=S.g==='free'?'f'+id:sp==='neon'||sp==='blackneon'?'nb'+(i%2):sp==='glowlight'?'gl'+(i%3):sp;
-return{id,sp,gk,x:rr(Z.x0,Z.x1)*FW,y:rr(S.zy[0],S.zy[1])*FH,z:rr(.15,.85),tz:.5,vx:rr(-8,8),vy:0,vz:0,tx:0,ty:0,t:0,pause:0,ph:rr(0,6.28),ph2:rr(0,6.28),fx:Math.random()<.5?1:-1,eat:0,mode:'',sz:S.s*rr(.94,1.06),spd:rr(.85,1.15),tilt:0,thr:0,flee:0,boss:0,bcd:rr(8,25),dcd:0,done:0}}
+return{id,sp,gk,x:rr(Z.x0,Z.x1)*FW,y:rr(S.zy[0],S.zy[1])*FH,z:rr(.15,.85),tz:.5,vx:rr(-8,8),vy:0,vz:0,tx:0,ty:0,t:0,pause:0,ph:rr(0,6.28),ph2:rr(0,6.28),fx:Math.random()<.5?1:-1,eat:0,mode:'',sz:S.s*rr(.94,1.06),spd:rr(.85,1.15),yaw:Math.random()<.5?0:Math.PI,td:0,tilt:0,thr:0,flee:0,boss:0,bcd:rr(8,25),dcd:0,done:0}}
 function syncFish(tk){const T=TS[tk];if(!T)return;const c=data.fish[tk];for(const sp of ORDER[tk]){const want=c[sp]||0,have=T.fish.filter(f=>f.sp===sp);let i=have.length;while(have.length<want){const f=mkFish(tk,sp,i++);T.fish.push(f);have.push(f)}while(have.length>want){const f=have.pop();T.fish.splice(T.fish.indexOf(f),1)}}}
 function buildTank(tk){const T={z:ZN[tk],fish:[],flakes:[],bub:[],gt:{},dist:[],duel:null,duelCd:rr(8,18),level:0,dull:0,bg:new Image(),mk:new Image(),occ:null,occS:null,md:null,cells:[],tk};T.bg.src=PLATE[tk];T.mk.src=MASKI[tk];TS[tk]=T;syncFish(tk);return T}
 const CH=406/18;
@@ -301,18 +301,19 @@ const k=Math.min(1,dt*2.4);f.vx+=(ax-f.vx)*k;f.vy+=(ay-f.vy)*k;f.vz+=(az-f.vz)*k
 f.x=cl(f.x+f.vx*dt,x0,x1);f.y=cl(f.y+f.vy*dt,y0,y1);f.z=cl(f.z+f.vz*dt/ZD,.06,.94);
 const sp=Math.hypot(f.vx,f.vy,f.vz*.5);
 if(T.md&&f.z>.25&&f.z<.75&&sp>10&&false&&(f.dcd-=dt)<=0){const m=T.md[(f.y|0)*FW+(f.x|0)];if(m>140&&T.dist.length<14){T.dist.push({x:f.x,y:f.y,a:Math.sign(f.vx)||1,l:1});f.dcd=.4}}
-if(Math.abs(f.vx)>3){const w=f.vx<0?1:-1;if(w!==Math.sign(f.fx)&&f.fxt!==w)f.fxt=w}if(f.fxt)f.fx+=(f.fxt-f.fx)*Math.min(1,dt*8);if(f.fxt&&Math.abs(f.fx-f.fxt)<.02){f.fx=f.fxt;f.fxt=0}
+{const hz=f.vz*.9,hm=Math.hypot(f.vx,hz);if(hm>5){const ty=Math.atan2(hz,-f.vx);let d=((ty-f.yaw+9.4248)%6.2832)-3.1416;if(Math.abs(d)>2.6){if(!f.td)f.td=Math.random()<.5?1:-1;d=f.td*Math.abs(d)}else f.td=0;f.yaw+=d*Math.min(1,dt*(S.g==='solo'?2.6:3.4));if(f.yaw>3.1416)f.yaw-=6.2832;if(f.yaw<-3.1416)f.yaw+=6.2832}f.fx=Math.cos(f.yaw)>=0?1:-1}
 const fq=(S.g==='solo'?1.6:2.1)+sp*(S.g==='solo'?.05:.045);f.ph2+=dt*6.283*fq*(lvl===2?.5:1);f.sp2=sp}}
 function drawFish(ctx,f,tk,T){const S=SP[f.sp],m=SPR[f.sp],s=sprite(f.sp,tk),src=s.tint;if(!src)return;
 const sc=.78+.44*f.z,w=f.sz*sc*(f.eat>0?1.1:1),h=w*m[2]/m[1],sp=f.sp2||0,vmax=S.v*1.6;
 const amp=S.A*(.3+Math.min(1,sp/vmax)*.9)*(1+f.thr*.8)*(T.level===2?.55:1),ph=f.ph2,isB=f.sp==='betta';
 const th=cl(Math.atan2(f.vy,Math.max(10,Math.abs(f.vx))),-.5,.5)+(T.level===2&&!T.flakes.length?.12:0)+f.tilt;
 const N=Math.max(6,Math.min(isB?16:12,Math.round(w/4.5))),dw=w/N,iw=src.width,sw=iw/N,ih=src.height;
-const fxa=Math.abs(f.fx)<.14?(f.fx<0?-.14:.14):f.fx,al=.94+.06*f.z;
-ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.fx>0?-th:th);ctx.scale(fxa,1);
+const cy=Math.cos(f.yaw),sy=Math.sin(f.yaw),mag=Math.max(Math.abs(cy),.2),al=.94+.06*f.z;
+ctx.save();ctx.translate(f.x,f.y);ctx.rotate((cy>=0?-th:th)*Math.abs(cy));ctx.scale(cy<0?-1:1,1);
 for(let pass=0;pass<2;pass++){let im=src;ctx.globalAlpha=al;if(pass){if(T.dull<.02||!s.dull)break;im=s.dull;ctx.globalAlpha=T.dull*al}
-for(let i=0;i<N;i++){const u=(i+.5)/N;let dy=Math.sin(ph-u*3.4)*amp*h*Math.pow(u,1.6);if(isB)dy+=Math.sin(ph*1.55-u*5.5+f.ph)*amp*.28*h*u*u;
-ctx.drawImage(im,i*sw,0,sw+.5,ih,-w/2+i*dw,-h/2+dy,dw+.9,h)}}
+for(let i=0;i<N;i++){const u=(i+.5)/N,wv=Math.sin(ph-u*3.4)*amp*h*Math.pow(u,1.6)+(isB?Math.sin(ph*1.55-u*5.5+f.ph)*amp*.28*h*u*u:0);
+const pz=1+.34*(.5-u)*sy,hh=h*pz,xc=(u-.5)*w*mag+wv*sy*.7;
+ctx.drawImage(im,i*sw,0,sw+.5,ih,xc-dw*mag/2,-hh/2+wv*Math.abs(cy),dw*mag+.9,hh)}}
 ctx.restore()}
 function draw(T,tk,ctx,t){ctx.clearRect(0,0,FW,FH);const ok=T.bg.complete&&T.bg.naturalWidth;if(ok)ctx.drawImage(T.bg,0,0,FW,FH);buildOcc(T);
 if(tk==='4'){ctx.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<7;i++){const ph=(t*.35+i/7)%1;ctx.beginPath();ctx.arc(FW*.092+Math.sin(t*3+i)*2,FH*.68-ph*FH*.5,1.6+(i%3),0,6.28);ctx.fill()}}
